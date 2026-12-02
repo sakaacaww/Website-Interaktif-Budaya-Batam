@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import "../style.css";
 
@@ -154,12 +153,19 @@ export default function Kategori() {
         const nama = form.nama.trim();
         const deskripsi = form.deskripsi.trim();
 
+        // VALIDASI NAMA KATEGORI
         if (!nama) {
             alert("Nama kategori wajib diisi.");
             return;
         }
 
-        // Memeriksa kategori duplikat
+        // VALIDASI DESKRIPSI
+        if (!deskripsi) {
+            alert("Deskripsi kategori wajib diisi.");
+            return;
+        }
+
+        // MEMERIKSA KATEGORI DUPLIKAT
         const duplikat = data.some(
             (item) =>
                 item.nama.toLowerCase() === nama.toLowerCase() &&
@@ -189,19 +195,23 @@ export default function Kategori() {
                 },
                 body: JSON.stringify({
                     nama_kategori: nama,
-                    deskripsi: deskripsi || null,
+                    deskripsi: deskripsi,
                 }),
             });
 
             const hasil = await response.json();
 
             if (!response.ok) {
+                const pesan = hasil.errors
+                    ? Object.values(hasil.errors).flat().join("\n")
+                    : hasil.message;
+
                 throw new Error(
-                    hasil.message || "Gagal menyimpan kategori."
+                    pesan || "Gagal menyimpan kategori."
                 );
             }
 
-            alert(hasil.message);
+            alert(hasil.message || "Kategori berhasil disimpan.");
 
             await ambilKategori();
             tutupForm();
@@ -243,7 +253,7 @@ export default function Kategori() {
                 );
             }
 
-            alert(hasil.message);
+            alert(hasil.message || "Kategori berhasil dihapus.");
 
             if (editId === id) {
                 tutupForm();
@@ -524,6 +534,7 @@ export default function Kategori() {
 
                         <div className="kt-form-fields">
 
+                            {/* NAMA KATEGORI */}
                             <div className="kt-form-row">
 
                                 <label htmlFor="kt-nama">
@@ -548,6 +559,7 @@ export default function Kategori() {
 
                             </div>
 
+                            {/* DESKRIPSI KATEGORI */}
                             <div className="kt-form-row kt-form-description">
 
                                 <label htmlFor="kt-deskripsi">
@@ -566,12 +578,14 @@ export default function Kategori() {
                                             deskripsi: e.target.value,
                                         })
                                     }
+                                    required
                                 />
 
                             </div>
 
                         </div>
 
+                        {/* TOMBOL SIMPAN DAN BERSIHKAN */}
                         <div className="kt-modal-actions">
 
                             <button

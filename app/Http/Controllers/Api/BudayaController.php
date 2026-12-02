@@ -9,10 +9,7 @@ use Illuminate\Support\Facades\Storage;
 
 class BudayaController extends Controller
 {
-    // ==========================================
     // MENAMPILKAN SEMUA DATA BUDAYA
-    // ==========================================
-
     public function index()
     {
         $budayas = Budaya::with('category')
@@ -26,27 +23,36 @@ class BudayaController extends Controller
         ]);
     }
 
-    // ==========================================
     // MENYIMPAN DATA BUDAYA BARU
-    // ==========================================
-
     public function store(Request $request)
     {
         $validated = $request->validate([
             'nama_tempat' => 'required|string|max:255',
-
             'category_id' => 'required|exists:categories,id',
 
             'koordinat' => [
                 'required',
+                'string',
                 'regex:/^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/'
             ],
 
-            'deskripsi' => 'nullable|string',
-
-            'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
-
-            'video' => 'nullable|url|max:255',
+            'deskripsi' => 'required|string|min:1',
+            'foto' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'video' => 'required|url|max:255',
+        ], [
+            'nama_tempat.required' => 'Nama tempat wajib diisi.',
+            'category_id.required' => 'Kategori wajib dipilih.',
+            'category_id.exists' => 'Kategori tidak ditemukan.',
+            'koordinat.required' => 'Koordinat wajib diisi.',
+            'koordinat.regex' => 'Format koordinat harus latitude, longitude.',
+            'deskripsi.required' => 'Deskripsi wajib diisi.',
+            'deskripsi.min' => 'Deskripsi tidak boleh kosong.',
+            'foto.required' => 'Foto tempat wajib diunggah.',
+            'foto.image' => 'File foto harus berupa gambar.',
+            'foto.mimes' => 'Foto harus JPG, JPEG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 5 MB.',
+            'video.required' => 'Link video wajib diisi.',
+            'video.url' => 'Link video harus berupa URL yang valid.',
         ]);
 
         // Memisahkan latitude dan longitude
@@ -62,27 +68,23 @@ class BudayaController extends Controller
         ) {
             return response()->json([
                 'success' => false,
-                'message' => 'Koordinat tidak valid'
+                'message' => 'Koordinat tidak valid.'
             ], 422);
         }
 
         // Upload foto
-        $foto = null;
-
-        if ($request->hasFile('foto')) {
-            $foto = $request->file('foto')
-                ->store('budaya/foto', 'public');
-        }
+        $foto = $request->file('foto')
+            ->store('budaya/foto', 'public');
 
         // Menyimpan data budaya
         $budaya = Budaya::create([
-            'nama_tempat' => $validated['nama_tempat'],
+            'nama_tempat' => trim($validated['nama_tempat']),
             'category_id' => $validated['category_id'],
             'latitude' => $latitude,
             'longitude' => $longitude,
-            'deskripsi' => $validated['deskripsi'] ?? null,
+            'deskripsi' => trim($validated['deskripsi']),
             'foto' => $foto,
-            'video' => $validated['video'] ?? null,
+            'video' => trim($validated['video']),
         ]);
 
         return response()->json([
@@ -92,10 +94,7 @@ class BudayaController extends Controller
         ], 201);
     }
 
-    // ==========================================
-    // MENAMPILKAN DETAIL SATU DATA BUDAYA
-    // ==========================================
-
+    // MENAMPILKAN DETAIL DATA BUDAYA
     public function show(string $id)
     {
         $budaya = Budaya::with('category')
@@ -108,35 +107,47 @@ class BudayaController extends Controller
         ]);
     }
 
-    // ==========================================
     // MENGEDIT DATA BUDAYA
-    // ==========================================
-
     public function update(Request $request, string $id)
     {
         $budaya = Budaya::findOrFail($id);
 
         $validated = $request->validate([
             'nama_tempat' => 'sometimes|required|string|max:255',
-
             'category_id' => 'sometimes|required|exists:categories,id',
 
             'koordinat' => [
                 'sometimes',
                 'required',
+                'string',
                 'regex:/^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/'
             ],
 
-            'deskripsi' => 'sometimes|nullable|string',
+            'deskripsi' => 'sometimes|required|string|min:1',
 
-            'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            // Foto boleh tidak diganti saat edit
+            'foto' => 'sometimes|nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
 
-            'video' => 'sometimes|nullable|url|max:255',
+            // Video boleh tidak dikirim saat edit
+            'video' => 'sometimes|required|url|max:255',
+        ], [
+            'nama_tempat.required' => 'Nama tempat wajib diisi.',
+            'category_id.required' => 'Kategori wajib dipilih.',
+            'category_id.exists' => 'Kategori tidak ditemukan.',
+            'koordinat.required' => 'Koordinat wajib diisi.',
+            'koordinat.regex' => 'Format koordinat harus latitude, longitude.',
+            'deskripsi.required' => 'Deskripsi wajib diisi.',
+            'deskripsi.min' => 'Deskripsi tidak boleh kosong.',
+            'foto.image' => 'File foto harus berupa gambar.',
+            'foto.mimes' => 'Foto harus JPG, JPEG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 5 MB.',
+            'video.required' => 'Link video tidak boleh kosong.',
+            'video.url' => 'Link video harus berupa URL yang valid.',
         ]);
 
         // Menyiapkan data yang akan diperbarui
         $data = collect($validated)
-            ->except('koordinat')
+            ->except(['koordinat', 'foto'])
             ->toArray();
 
         // Memproses koordinat
@@ -146,14 +157,13 @@ class BudayaController extends Controller
             $latitude = (float) trim($koordinat[0]);
             $longitude = (float) trim($koordinat[1]);
 
-            // Validasi batas koordinat
             if (
                 $latitude < -90 || $latitude > 90 ||
                 $longitude < -180 || $longitude > 180
             ) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Koordinat tidak valid'
+                    'message' => 'Koordinat tidak valid.'
                 ], 422);
             }
 
@@ -161,15 +171,12 @@ class BudayaController extends Controller
             $data['longitude'] = $longitude;
         }
 
-        // Memperbarui foto
+        // Memperbarui foto jika ada foto baru
         if ($request->hasFile('foto')) {
-
-            // Menghapus foto lama
             if ($budaya->foto) {
                 Storage::disk('public')->delete($budaya->foto);
             }
 
-            // Menyimpan foto baru
             $data['foto'] = $request->file('foto')
                 ->store('budaya/foto', 'public');
         }
@@ -184,10 +191,7 @@ class BudayaController extends Controller
         ]);
     }
 
-    // ==========================================
     // MENGHAPUS DATA BUDAYA
-    // ==========================================
-
     public function destroy(string $id)
     {
         $budaya = Budaya::findOrFail($id);

@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import "../style.css";
 
@@ -23,10 +22,7 @@ export default function DataTempat() {
     const [menyimpan, setMenyimpan] = useState(false);
     const [error, setError] = useState("");
 
-    // ==========================================
     // NORMALISASI DATA DARI LARAVEL
-    // ==========================================
-
     function normalisasiData(item) {
         return {
             ...item,
@@ -38,10 +34,7 @@ export default function DataTempat() {
         };
     }
 
-    // ==========================================
     // MENGAMBIL DATA BUDAYA
-    // ==========================================
-
     async function ambilData() {
         try {
             setLoading(true);
@@ -69,10 +62,7 @@ export default function DataTempat() {
         }
     }
 
-    // ==========================================
     // MENGAMBIL DATA KATEGORI
-    // ==========================================
-
     async function ambilKategori() {
         try {
             setLoadingKategori(true);
@@ -104,30 +94,21 @@ export default function DataTempat() {
         ambilKategori();
     }, []);
 
-    // ==========================================
     // PENCARIAN DATA
-    // ==========================================
-
     const dataFilter = data.filter((item) =>
         `${item.nama} ${item.kategori} ${item.latitude} ${item.longitude}`
             .toLowerCase()
             .includes(cari.toLowerCase())
     );
 
-    // ==========================================
     // BUKA FORM TAMBAH
-    // ==========================================
-
     function bukaTambah() {
         setEditId(null);
         setForm({ ...FORM_AWAL });
         setModal(true);
     }
 
-    // ==========================================
     // BUKA FORM EDIT
-    // ==========================================
-
     function bukaEdit(item) {
         setEditId(item.id);
 
@@ -143,35 +124,27 @@ export default function DataTempat() {
         setModal(true);
     }
 
-    // ==========================================
     // TUTUP FORM
-    // ==========================================
-
     function tutupForm() {
         setModal(false);
         setEditId(null);
         setForm({ ...FORM_AWAL });
     }
 
-    // ==========================================
     // SIMPAN DATA KE DATABASE
-    // ==========================================
-
     async function simpanData(e) {
         e.preventDefault();
 
-        if (!form.nama.trim()) {
-            alert("Nama tempat wajib diisi.");
-            return;
-        }
-
-        if (!form.category_id) {
-            alert("Silakan pilih kategori terlebih dahulu.");
-            return;
-        }
-
-        if (!form.koordinat.trim()) {
-            alert("Titik koordinat wajib diisi.");
+        // VALIDASI SEMUA KOLOM WAJIB
+        if (
+            !form.nama.trim() ||
+            !form.category_id ||
+            !form.koordinat.trim() ||
+            !form.deskripsi.trim() ||
+            !form.video.trim() ||
+            (editId === null && !form.foto)
+        ) {
+            alert("Semua kolom wajib diisi sebelum menyimpan data.");
             return;
         }
 
@@ -205,14 +178,24 @@ export default function DataTempat() {
             return;
         }
 
-        // VALIDASI LINK VIDEO
-        if (form.video.trim()) {
-            try {
-                new URL(form.video.trim());
-            } catch {
-                alert("Link video tidak valid. Masukkan URL YouTube yang benar.");
+        // VALIDASI LINK VIDEO YOUTUBE
+        try {
+            const urlVideo = new URL(form.video.trim());
+
+            if (
+                ![
+                    "youtube.com",
+                    "www.youtube.com",
+                    "youtu.be",
+                    "www.youtu.be",
+                ].includes(urlVideo.hostname)
+            ) {
+                alert("Masukkan link video YouTube yang benar.");
                 return;
             }
+        } catch {
+            alert("Link video tidak valid. Masukkan URL YouTube yang benar.");
+            return;
         }
 
         // MENYIAPKAN DATA
@@ -221,7 +204,7 @@ export default function DataTempat() {
         dataForm.append("nama_tempat", form.nama.trim());
         dataForm.append("category_id", form.category_id);
         dataForm.append("koordinat", `${latitude}, ${longitude}`);
-        dataForm.append("deskripsi", form.deskripsi || "");
+        dataForm.append("deskripsi", form.deskripsi.trim());
         dataForm.append("video", form.video.trim());
 
         if (form.foto instanceof File) {
@@ -264,7 +247,6 @@ export default function DataTempat() {
 
             await ambilData();
             tutupForm();
-
         } catch (err) {
             alert(err.message);
         } finally {
@@ -272,10 +254,7 @@ export default function DataTempat() {
         }
     }
 
-    // ==========================================
     // HAPUS DATA
-    // ==========================================
-
     async function hapusData(id) {
         if (!window.confirm("Yakin ingin menghapus data tempat ini?")) {
             return;
@@ -300,16 +279,12 @@ export default function DataTempat() {
             );
 
             alert(hasil.message || "Data berhasil dihapus.");
-
         } catch (err) {
             alert(err.message);
         }
     }
 
-    // ==========================================
     // HAPUS DATA DARI FORM
-    // ==========================================
-
     async function hapusDariForm() {
         if (editId === null) {
             setForm({ ...FORM_AWAL });
@@ -340,22 +315,17 @@ export default function DataTempat() {
 
             alert(hasil.message || "Data berhasil dihapus.");
             tutupForm();
-
         } catch (err) {
             alert(err.message);
         }
     }
 
-    // ==========================================
     // TAMPILAN HALAMAN
-    // ==========================================
-
     return (
         <div className="dt-page">
             <h1 className="dt-page-title">Kelola Data Tempat</h1>
 
             <div className="dt-layout">
-
                 {/* SIDEBAR */}
                 <aside className="dt-sidebar">
                     <div className="dt-brand">
@@ -551,7 +521,6 @@ export default function DataTempat() {
                             <h2>Tambah/edit data tempat budaya</h2>
 
                             <div className="dt-form-fields">
-
                                 {/* NAMA TEMPAT */}
                                 <div className="dt-form-row">
                                     <label htmlFor="dt-nama">
@@ -575,7 +544,7 @@ export default function DataTempat() {
                                     />
                                 </div>
 
-                                {/* KATEGORI DARI DATABASE */}
+                                {/* KATEGORI */}
                                 <div className="dt-form-row">
                                     <label htmlFor="dt-kategori">
                                         Kategori
@@ -653,6 +622,7 @@ export default function DataTempat() {
                                             })
                                         }
                                         placeholder="Deskripsikan tempat budaya"
+                                        required
                                     />
                                 </div>
 
@@ -672,6 +642,7 @@ export default function DataTempat() {
                                             id="dt-foto"
                                             type="file"
                                             accept="image/*"
+                                            required={editId === null}
                                             onChange={(e) =>
                                                 setForm({
                                                     ...form,
@@ -707,6 +678,7 @@ export default function DataTempat() {
                                             })
                                         }
                                         placeholder="Masukkan link video YouTube"
+                                        required
                                     />
                                 </div>
                             </div>
