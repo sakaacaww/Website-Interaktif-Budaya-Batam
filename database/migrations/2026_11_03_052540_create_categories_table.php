@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -8,16 +9,37 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('categories', function (Blueprint $table) {
-            $table->id();
-            $table->string('nama_kategori');
-            $table->text('deskripsi')->nullable();
-            $table->timestamps();
-        });
+        // Hapus kolom kategori lama jika masih tersedia
+        if (Schema::hasColumn('budayas', 'kategori')) {
+            Schema::table('budayas', function (Blueprint $table) {
+                $table->dropColumn('kategori');
+            });
+        }
+
+        // Tambahkan relasi kategori jika belum tersedia
+        if (!Schema::hasColumn('budayas', 'category_id')) {
+            Schema::table('budayas', function (Blueprint $table) {
+                $table->foreignId('category_id')
+                    ->nullable()
+                    ->constrained('categories')
+                    ->cascadeOnDelete();
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('categories');
+        if (Schema::hasColumn('budayas', 'category_id')) {
+            Schema::table('budayas', function (Blueprint $table) {
+                $table->dropForeign(['category_id']);
+                $table->dropColumn('category_id');
+            });
+        }
+
+        if (!Schema::hasColumn('budayas', 'kategori')) {
+            Schema::table('budayas', function (Blueprint $table) {
+                $table->string('kategori')->nullable();
+            });
+        }
     }
 };
