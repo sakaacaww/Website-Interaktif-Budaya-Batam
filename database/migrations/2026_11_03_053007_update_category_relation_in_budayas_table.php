@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -8,27 +9,24 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('budayas', function (Blueprint $table) {
-            $table->dropColumn('category_id');
-        });
-
-        Schema::table('budayas', function (Blueprint $table) {
-            $table->foreignId('category_id')
-                ->nullable()
-                ->constrained('categories')
-                ->cascadeOnDelete();
-        });
+        // Tambahkan relasi kategori jika belum tersedia
+        if (!Schema::hasColumn('budayas', 'category_id')) {
+            Schema::table('budayas', function (Blueprint $table) {
+                $table->foreignId('category_id')
+                    ->nullable()
+                    ->constrained('categories')
+                    ->cascadeOnDelete();
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('budayas', function (Blueprint $table) {
-            $table->dropForeign(['category_id']);
-            $table->dropColumn('category_id');
-        });
-
-        Schema::table('budayas', function (Blueprint $table) {
-            $table->string('kategori')->nullable();
-        });
+        if (Schema::hasColumn('budayas', 'category_id')) {
+            Schema::table('budayas', function (Blueprint $table) {
+                $table->dropForeign(['category_id']);
+                $table->dropColumn('category_id');
+            });
+        }
     }
 };
