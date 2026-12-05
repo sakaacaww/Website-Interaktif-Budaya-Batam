@@ -9,24 +9,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Tambahkan relasi kategori jika belum tersedia
-        if (!Schema::hasColumn('budayas', 'category_id')) {
-            Schema::table('budayas', function (Blueprint $table) {
-                $table->foreignId('category_id')
-                    ->nullable()
-                    ->constrained('categories')
-                    ->cascadeOnDelete();
-            });
-        }
+        Schema::table('budayas', function (Blueprint $table) {
+            $table->foreign('category_id')
+                ->references('id')
+                ->on('categories')
+                ->cascadeOnDelete();
+        });
     }
 
     public function down(): void
     {
-        if (Schema::hasColumn('budayas', 'category_id')) {
-            Schema::table('budayas', function (Blueprint $table) {
-                $table->dropForeign(['category_id']);
-                $table->dropColumn('category_id');
-            });
-        }
+        Schema::table('budayas', function (Blueprint $table) {
+            $table->dropForeign('budayas_category_id_foreign');
+        });
     }
 };
