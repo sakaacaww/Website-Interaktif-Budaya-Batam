@@ -1457,41 +1457,70 @@ h6 {
     }
 }
 
-/* ==========================
-   ADMIN LOGIN
-========================== */
+
+/* ==========================================
+   ADMIN LOGIN - BATAM CULTURE
+========================================== */
 
 .admin-login-page {
     position: relative;
     isolation: isolate;
     min-height: 100vh;
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 35px 20px;
     overflow: hidden;
-    background: linear-gradient(135deg, #eefaff, #d8f2f5);
+
+    /* BACKGROUND FOTO BUDAYA BATAM */
+    background:
+        linear-gradient(
+            135deg,
+            rgba(5, 48, 65, 0.32),
+            rgba(8, 126, 164, 0.20)
+        ),
+        url("/images/batam-culture-bg.jpg");
+
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+
     font-family: Arial, Helvetica, sans-serif;
     color: #172b3a;
 }
 
+/* CARD LOGIN */
+
 .admin-login-card {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     width: 100%;
-    max-width: 440px;
+    max-width: 460px;
     padding: 38px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    border-radius: 22px;
+
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 24px;
+
     background: rgba(255, 255, 255, 0.96);
-    box-shadow: 0 24px 65px rgba(19, 91, 112, 0.14);
+
+    box-shadow:
+        0 25px 70px rgba(0, 35, 55, 0.22),
+        0 5px 20px rgba(0, 0, 0, 0.05);
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
+
+/* BRAND */
 
 .admin-login-brand {
     display: flex;
     align-items: center;
     gap: 12px;
     margin-bottom: 38px;
+
     color: #087ea4;
     font-size: 14px;
     font-weight: 800;
@@ -1501,14 +1530,20 @@ h6 {
 .admin-login-logo {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+
+    border-radius: 14px;
     background: linear-gradient(135deg, #087ea4, #20b7c9);
     color: white;
     font-size: 16px;
-    box-shadow: 0 7px 16px rgba(8, 126, 164, 0.2);
+    font-weight: 800;
+
+    box-shadow: 0 7px 18px rgba(8, 126, 164, 0.24);
 }
+
+/* HEADING */
 
 .admin-login-heading {
     margin-bottom: 28px;
@@ -1517,6 +1552,7 @@ h6 {
 .admin-login-label {
     display: inline-block;
     margin-bottom: 12px;
+
     color: #087ea4;
     font-size: 11px;
     font-weight: 800;
@@ -1528,6 +1564,7 @@ h6 {
     color: #172b3a;
     font-size: 29px;
     line-height: 1.25;
+    font-weight: 800;
 }
 
 .admin-login-heading p {
@@ -1537,6 +1574,8 @@ h6 {
     line-height: 1.8;
 }
 
+/* FORM INPUT */
+
 .admin-login-field {
     margin-bottom: 21px;
 }
@@ -1544,6 +1583,7 @@ h6 {
 .admin-login-field label {
     display: block;
     margin-bottom: 9px;
+
     color: #263b4d;
     font-size: 13px;
     font-weight: 700;
@@ -1552,16 +1592,21 @@ h6 {
 .admin-login-field input {
     display: block;
     width: 100%;
-    min-height: 48px;
-    padding: 12px 14px;
+    min-height: 50px;
+    padding: 13px 15px;
+
     border: 1px solid #dce6eb;
-    border-radius: 10px;
+    border-radius: 11px;
     outline: none;
+
     background: #fbfdfe;
     color: #172b3a;
+
     font-family: inherit;
     font-size: 14px;
-    transition: border-color 0.2s, box-shadow 0.2s;
+
+    transition: all 0.25s ease;
+    box-sizing: border-box;
 }
 
 .admin-login-field input::placeholder {
@@ -1570,42 +1615,79 @@ h6 {
 
 .admin-login-field input:focus {
     border-color: #1595b6;
+    background: #ffffff;
+
     box-shadow: 0 0 0 4px rgba(21, 149, 182, 0.12);
 }
+
+/* LOGIN BUTTON */
 
 .admin-login-button {
     display: flex;
     align-items: center;
     justify-content: space-between;
+
     width: 100%;
-    min-height: 49px;
+    min-height: 51px;
     margin-top: 8px;
-    padding: 13px 17px;
+    padding: 13px 18px;
+
     border: none;
-    border-radius: 10px;
+    border-radius: 11px;
+
     background: linear-gradient(100deg, #087ea4, #119db6);
     color: white;
+
     font-family: inherit;
     font-size: 14px;
     font-weight: 700;
+
     cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
+    transition: all 0.25s ease;
 }
 
-.admin-login-button:hover {
+.admin-login-button:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 9px 20px rgba(8, 126, 164, 0.23);
+    box-shadow: 0 10px 22px rgba(8, 126, 164, 0.25);
+}
+
+.admin-login-button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.admin-login-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
 }
 
 .admin-login-button span {
     font-size: 20px;
 }
 
+/* ERROR MESSAGE */
+
+.admin-login-error {
+    margin: 0 0 16px;
+    padding: 11px 13px;
+
+    border: 1px solid #fecaca;
+    border-radius: 9px;
+
+    background: #fef2f2;
+    color: #dc2626;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* DIVIDER */
+
 .admin-login-divider {
     display: flex;
     align-items: center;
     gap: 12px;
     margin: 28px 0 20px;
+
     color: #91a3ae;
     font-size: 9px;
     font-weight: 700;
@@ -1620,44 +1702,38 @@ h6 {
     background: #e5edf1;
 }
 
+/* FOOTER */
+
 .admin-login-footer {
     margin: 0;
+
     color: #8a9aa5;
     font-size: 11px;
     line-height: 1.9;
     text-align: center;
 }
 
+/* HILANGKAN DEKORASI LINGKARAN LAMA */
+
 .admin-login-decoration {
-    position: absolute;
-    z-index: -1;
-    border-radius: 50%;
-    background: rgba(21, 164, 190, 0.09);
-    pointer-events: none;
+    display: none;
 }
 
-.decoration-one {
-    top: -150px;
-    right: -90px;
-    width: 390px;
-    height: 390px;
-}
+/* RESPONSIVE TABLET DAN MOBILE */
 
-.decoration-two {
-    bottom: -190px;
-    left: -110px;
-    width: 430px;
-    height: 430px;
-}
-
-@media (max-width: 480px) {
+@media (max-width: 576px) {
     .admin-login-page {
-        padding: 20px 14px;
+        min-height: 100vh;
+        padding: 25px 15px;
+
+        background-attachment: scroll;
+        background-position: center;
     }
 
     .admin-login-card {
-        padding: 28px 22px;
-        border-radius: 18px;
+        max-width: 100%;
+        padding: 29px 23px;
+        border-radius: 20px;
     }
 
     .admin-login-brand {
@@ -1668,12 +1744,17 @@ h6 {
         font-size: 26px;
     }
 }
-.admin-login-error {
-    margin: 0 0 16px;
-    color: #dc2626;
-    font-size: 13px;
-    line-height: 1.6;
+
+@media (max-width: 360px) {
+    .admin-login-card {
+        padding: 25px 18px;
+    }
+
+    .admin-login-heading h1 {
+        font-size: 23px;
+    }
 }
+
 
 
 /* DASHBOARD FULL SCREEN */
@@ -4685,3 +4766,4 @@ h6 {
     background: transparent !important;
     border: none !important;
 }
+
