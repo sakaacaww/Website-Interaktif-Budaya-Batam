@@ -9,6 +9,15 @@ import {
 } from "react-leaflet";
 
 import { useEffect, useMemo, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+    Church,
+    Drama,
+    Landmark,
+    Castle,
+    MapPin,
+} from "lucide-react";
+
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 
@@ -16,10 +25,11 @@ import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 
 // ==========================================
-// 1. ICON MARKER
+// 1. ICON MARKER GPS DAN KATEGORI
 // ==========================================
 
-const icon = L.icon({
+// Marker GPS pengguna
+const iconGPS = L.icon({
     iconUrl: markerIcon,
     shadowUrl: markerShadow,
     iconSize: [25, 41],
@@ -28,8 +38,83 @@ const icon = L.icon({
     shadowSize: [41, 41],
 });
 
+// Warna dan ikon setiap kategori
+const konfigurasiIconKategori = [
+    {
+        nama: "Rumah Ibadah",
+        warna: "#2563EB",
+        Icon: Church,
+    },
+    {
+        nama: "Seni & Pertunjukan",
+        warna: "#9333EA",
+        Icon: Drama,
+    },
+    {
+        nama: "Museum",
+        warna: "#16A34A",
+        Icon: Landmark,
+    },
+    {
+        nama: "Bangunan Bersejarah",
+        warna: "#EA580C",
+        Icon: Castle,
+    },
+];
+
+// Membuat pin berdasarkan kategori
+function buatIconKategori(place) {
+    const namaKategori = ambilNamaKategori(place).toLowerCase();
+
+    const konfigurasi = konfigurasiIconKategori.find(
+        (item) => item.nama.toLowerCase() === namaKategori
+    );
+
+    const warna = konfigurasi?.warna || "#64748B";
+    const IconKategori = konfigurasi?.Icon || MapPin;
+
+    const svgIcon = renderToStaticMarkup(
+        <IconKategori
+            size={22}
+            color="#FFFFFF"
+            strokeWidth={2.5}
+        />
+    );
+
+    return L.divIcon({
+        className: "marker-kategori",
+        html: `
+            <div style="
+                width: 40px;
+                height: 40px;
+                background: ${warna};
+                border: 3px solid #FFFFFF;
+                border-radius: 50% 50% 50% 0;
+                transform: rotate(-45deg);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-shadow: 0 3px 8px rgba(0,0,0,0.30);
+                box-sizing: border-box;
+            ">
+                <div style="
+                    transform: rotate(45deg);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                ">
+                    ${svgIcon}
+                </div>
+            </div>
+        `,
+        iconSize: [46, 50],
+        iconAnchor: [23, 46],
+        popupAnchor: [0, -44],
+    });
+}
+
 // ==========================================
-// 2. DAFTAR KATEGORI
+// 2. DAFTAR KATEGORI UTAMA
 // ==========================================
 
 const kategoriUtama = [
@@ -40,16 +125,32 @@ const kategoriUtama = [
 ];
 
 // ==========================================
-// 3. FUNGSI FILTER DATA
+// 3. FUNGSI MEMBACA KATEGORI
+// ==========================================
+
+function ambilNamaKategori(place) {
+    return String(
+        place.category?.nama_kategori ||
+        place.kategori ||
+        ""
+    ).trim();
+}
+
+// ==========================================
+// 4. FUNGSI FILTER DATA
 // ==========================================
 
 function filterTempat(data, query, kategori) {
-    const keyword = String(query || "").trim().toLowerCase();
+    const keyword = String(query || "")
+        .trim()
+        .toLowerCase();
 
     return data.filter((place) => {
+        const namaKategori = ambilNamaKategori(place);
+
         const informasi = [
             place.nama_tempat,
-            place.kategori,
+            namaKategori,
             place.deskripsi,
             place.latitude,
             place.longitude,
@@ -64,9 +165,15 @@ function filterTempat(data, query, kategori) {
         let cocokKategori = true;
 
         if (kategori === "Lainnya") {
-            cocokKategori = !kategoriUtama.includes(place.kategori);
+            cocokKategori = !kategoriUtama.some(
+                (item) =>
+                    item.toLowerCase() ===
+                    namaKategori.toLowerCase()
+            );
         } else if (kategori !== "Semua") {
-            cocokKategori = place.kategori === kategori;
+            cocokKategori =
+                namaKategori.toLowerCase() ===
+                kategori.toLowerCase();
         }
 
         return cocokPencarian && cocokKategori;
@@ -74,7 +181,7 @@ function filterTempat(data, query, kategori) {
 }
 
 // ==========================================
-// 4. MENGATUR TAMPILAN RUTE
+// 5. MENGATUR TAMPILAN RUTE
 // ==========================================
 
 function SesuaikanRute({ titikRute }) {
@@ -93,7 +200,7 @@ function SesuaikanRute({ titikRute }) {
 }
 
 // ==========================================
-// 5. FOKUS KE LOKASI GPS
+// 6. FOKUS KE LOKASI GPS
 // ==========================================
 
 function FokusPeta({ posisi }) {
@@ -111,7 +218,7 @@ function FokusPeta({ posisi }) {
 }
 
 // ==========================================
-// 6. FOKUS KE HASIL PENCARIAN
+// 7. FOKUS KE HASIL PENCARIAN
 // ==========================================
 
 function FokusHasilPencarian({
@@ -147,7 +254,7 @@ function FokusHasilPencarian({
 }
 
 // ==========================================
-// 7. KOMPONEN UTAMA MAP
+// 8. KOMPONEN UTAMA MAP
 // ==========================================
 
 function Map({
@@ -166,7 +273,7 @@ function Map({
     const idRute = params.get("rute");
 
     // ======================================
-    // 8. STATE DATA
+    // 9. STATE DATA
     // ======================================
 
     const [culturalLocations, setCulturalLocations] = useState([]);
@@ -174,7 +281,7 @@ function Map({
     const [errorData, setErrorData] = useState("");
 
     // ======================================
-    // 9. STATE GPS DAN RUTE
+    // 10. STATE GPS DAN RUTE
     // ======================================
 
     const [lokasiPengguna, setLokasiPengguna] = useState(null);
@@ -182,7 +289,7 @@ function Map({
     const [pesanRute, setPesanRute] = useState("");
 
     // ======================================
-    // 10. MENGAMBIL DATA DARI LARAVEL API
+    // 11. MENGAMBIL DATA DARI LARAVEL API
     // ======================================
 
     useEffect(() => {
@@ -215,7 +322,11 @@ function Map({
 
                         return {
                             ...item,
+
+                            kategori: ambilNamaKategori(item),
+
                             position: [latitude, longitude],
+
                             image: item.foto
                                 ? `/storage/${String(item.foto).replace(/^\/+/, "")}`
                                 : null,
@@ -251,7 +362,7 @@ function Map({
     }, []);
 
     // ======================================
-    // 11. MENCARI TUJUAN RUTE
+    // 12. MENCARI TUJUAN RUTE
     // ======================================
 
     const tujuan = useMemo(() => {
@@ -261,7 +372,7 @@ function Map({
     }, [culturalLocations, idRute]);
 
     // ======================================
-    // 12. FILTER PENCARIAN
+    // 13. FILTER KATEGORI DAN PENCARIAN
     // ======================================
 
     const filteredLocations = useMemo(() => {
@@ -273,7 +384,7 @@ function Map({
     }, [culturalLocations, searchTerm, selectedCategory]);
 
     // ======================================
-    // 13. HASIL PENCARIAN SETELAH ENTER
+    // 14. HASIL PENCARIAN SETELAH ENTER
     // ======================================
 
     const focusLocations = useMemo(() => {
@@ -293,7 +404,7 @@ function Map({
     ]);
 
     // ======================================
-    // 14. MENGHITUNG RUTE GPS KE TEMPAT
+    // 15. MENGHITUNG RUTE GPS KE TEMPAT
     // ======================================
 
     useEffect(() => {
@@ -415,42 +526,11 @@ function Map({
     }, [idRute, tujuan, loading]);
 
     // ======================================
-    // 15. TAMPILAN MAP
+    // 16. TAMPILAN MAP
     // ======================================
 
     return (
         <>
-            {/* INFORMASI RUTE */}
-            {idRute && (
-                <div
-                    style={{
-                        marginBottom: "10px",
-                        color: "#394959",
-                    }}
-                >
-                    <p style={{ margin: "0 0 8px" }}>
-                        {pesanRute}
-                    </p>
-
-                    <button
-                        type="button"
-                        onClick={() => {
-                            window.location.href = "/peta";
-                        }}
-                        style={{
-                            padding: "8px 14px",
-                            border: "none",
-                            borderRadius: "6px",
-                            background: "#6A89A7",
-                            color: "white",
-                            cursor: "pointer",
-                        }}
-                    >
-                        ✕ Tutup Rute
-                    </button>
-                </div>
-            )}
-
             {/* STATUS DATA */}
             {loading && (
                 <p style={{ color: "#394959" }}>
@@ -464,7 +544,7 @@ function Map({
                 </p>
             )}
 
-            {/* HASIL PENCARIAN */}
+            {/* HASIL FILTER */}
             {!loading &&
                 !errorData &&
                 filteredLocations.length === 0 && (
@@ -475,105 +555,184 @@ function Map({
                     </p>
                 )}
 
-            {/* PETA OPENSTREETMAP */}
-            <MapContainer
-                center={[1.1300, 104.0500]}
-                zoom={13}
-                minZoom={12}
-                maxZoom={17}
-                scrollWheelZoom={true}
-                maxBounds={batamBounds}
-                maxBoundsViscosity={1.0}
+            {/* CONTAINER PETA */}
+            <div
                 style={{
+                    position: "relative",
                     width: "100%",
-                    height: "560px",
+                    height: "100%",
+                    isolation: "isolate",
                 }}
             >
-                <TileLayer
-                    attribution="&copy; OpenStreetMap contributors"
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
 
-                {/* MARKER TEMPAT BUDAYA */}
-                {filteredLocations.map((place) => (
-                    <Marker
-                        key={place.id}
-                        position={place.position}
-                        icon={icon}
-                    >
-                        <Popup className="budaya-popup">
-                            <div className="popup-budaya">
-
-                                {place.image && (
-                                    <img
-                                        src={place.image}
-                                        alt={place.nama_tempat}
-                                        className="popup-budaya-image"
-                                        onError={(e) => {
-                                            e.currentTarget.style.display = "none";
-                                        }}
-                                    />
-                                )}
-
-                                <h3>{place.nama_tempat}</h3>
-
-                                <p>{place.kategori}</p>
-
-                                {place.deskripsi && (
-                                    <p>{place.deskripsi}</p>
-                                )}
-
-                                {/* HANYA TOMBOL LIHAT DETAIL */}
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        window.location.href =
-                                            `/peta?detail=${place.id}`;
-                                    }}
-                                >
-                                    Lihat Detail →
-                                </button>
-
-                            </div>
-                        </Popup>
-                    </Marker>
-                ))}
-
-                {/* MARKER GPS PENGGUNA */}
-                {lokasiPengguna && (
-                    <Marker
-                        position={lokasiPengguna}
-                        icon={icon}
-                    >
-                        <Popup>
-                            Lokasi awal kamu
-                        </Popup>
-                    </Marker>
-                )}
-
-                {/* GARIS RUTE KENDARAAN */}
-                {titikRute.length > 1 && (
-                    <Polyline
-                        positions={titikRute}
-                        pathOptions={{
-                            color: "#2563eb",
-                            weight: 6,
-                            opacity: 0.9,
+                {/* INFORMASI RUTE DAN TOMBOL TUTUP */}
+                {idRute && (
+                    <div
+                        style={{
+                            position: "absolute",
+                            top: "12px",
+                            left: "55px",
+                            zIndex: 2000,
+                            maxWidth: "280px",
+                            padding: "12px",
+                            background: "#ffffff",
+                            border: "1px solid #dbeafe",
+                            borderRadius: "12px",
+                            boxShadow: "0 4px 15px rgba(0,0,0,0.18)",
+                            pointerEvents: "auto",
                         }}
-                    />
+                    >
+                        <p
+                            style={{
+                                margin: "0 0 10px",
+                                color: "#334155",
+                                fontSize: "12px",
+                                lineHeight: 1.5,
+                                fontWeight: 500,
+                            }}
+                        >
+                            {pesanRute}
+                        </p>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                window.location.href = "/peta";
+                            }}
+                            style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "6px",
+                                padding: "9px 16px",
+                                border: "none",
+                                borderRadius: "8px",
+                                background: "#64748b",
+                                color: "#ffffff",
+                                fontSize: "12px",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                                boxShadow: "0 2px 6px rgba(0,0,0,0.12)",
+                            }}
+                        >
+                            ✕ Tutup Rute
+                        </button>
+                    </div>
                 )}
 
-                <FokusPeta posisi={lokasiPengguna} />
+                {/* PETA OPENSTREETMAP */}
+                <MapContainer
+                    center={[1.1300, 104.0500]}
+                    zoom={13}
+                    minZoom={12}
+                    maxZoom={17}
+                    scrollWheelZoom={true}
+                    maxBounds={batamBounds}
+                    maxBoundsViscosity={1.0}
+                    style={{
+                        width: "100%",
+                        height: "100%",
+                    }}
+                >
+                    <TileLayer
+                        attribution="&copy; OpenStreetMap contributors"
+                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    />
 
-                <FokusHasilPencarian
-                    locations={focusLocations}
-                    searchTerm={focusSearchTerm}
-                    searchTrigger={searchTrigger}
-                />
+                    {/* MARKER TEMPAT BUDAYA */}
+                    {filteredLocations.map((place) => (
+                        <Marker
+                            key={place.id}
+                            position={place.position}
+                            icon={buatIconKategori(place)}
+                        >
+                            <Popup
+                                className="budaya-popup"
+                                maxWidth={250}
+                                minWidth={220}
+                                autoPan={true}
+                            >
+                                <div className="popup-budaya">
 
-                <SesuaikanRute titikRute={titikRute} />
+                                    {/* FOTO TEMPAT BUDAYA */}
+                                    {place.image && (
+                                        <img
+                                            src={place.image}
+                                            alt={place.nama_tempat}
+                                            className="popup-budaya-image"
+                                            onError={(e) => {
+                                                e.currentTarget.style.display = "none";
+                                            }}
+                                        />
+                                    )}
 
-            </MapContainer>
+                                    {/* NAMA TEMPAT */}
+                                    <h3>{place.nama_tempat}</h3>
+
+                                    {/* KATEGORI */}
+                                    <p className="popup-budaya-category">
+                                        {ambilNamaKategori(place)}
+                                    </p>
+
+                                    {/* DESKRIPSI */}
+                                    {place.deskripsi && (
+                                        <p className="popup-budaya-description">
+                                            {place.deskripsi}
+                                        </p>
+                                    )}
+
+                                    {/* TOMBOL LIHAT DETAIL */}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            window.location.href =
+                                                `/peta?detail=${place.id}`;
+                                        }}
+                                    >
+                                        Lihat Detail →
+                                    </button>
+
+                                </div>
+                            </Popup>
+                        </Marker>
+                    ))}
+
+                    {/* MARKER GPS PENGGUNA */}
+                    {lokasiPengguna && (
+                        <Marker
+                            position={lokasiPengguna}
+                            icon={iconGPS}
+                        >
+                            <Popup>
+                                Lokasi awal kamu
+                            </Popup>
+                        </Marker>
+                    )}
+
+                    {/* GARIS RUTE KENDARAAN */}
+                    {titikRute.length > 1 && (
+                        <Polyline
+                            positions={titikRute}
+                            pathOptions={{
+                                color: "#2563eb",
+                                weight: 6,
+                                opacity: 0.9,
+                            }}
+                        />
+                    )}
+
+                    <FokusPeta posisi={lokasiPengguna} />
+
+                    <FokusHasilPencarian
+                        locations={focusLocations}
+                        searchTerm={focusSearchTerm}
+                        searchTrigger={searchTrigger}
+                    />
+
+                    <SesuaikanRute titikRute={titikRute} />
+
+                </MapContainer>
+            </div>
         </>
     );
 }

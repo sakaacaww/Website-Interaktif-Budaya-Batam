@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Navbar from "../components/Navbar";
 import Map from "../components/Map";
 
@@ -11,6 +11,8 @@ import {
     Landmark,
     MapPinned,
     X,
+    Maximize2,
+    Minimize2,
 } from "lucide-react";
 
 function Peta() {
@@ -22,6 +24,59 @@ function Peta() {
     const [pencarianDikirim, setPencarianDikirim] = useState("");
     const [searchTrigger, setSearchTrigger] = useState(0);
     const [kategoriAktif, setKategoriAktif] = useState("Semua");
+
+    // =====================================
+    // FULLSCREEN PETA
+    // =====================================
+
+    const mapWrapperRef = useRef(null);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+
+    const toggleFullscreen = async () => {
+        const mapElement = mapWrapperRef.current;
+
+        if (!mapElement) return;
+
+        try {
+            if (!document.fullscreenElement) {
+                await mapElement.requestFullscreen();
+            } else {
+                await document.exitFullscreen();
+            }
+        } catch (error) {
+            console.error("Gagal mengaktifkan fullscreen:", error);
+        }
+    };
+
+    // =====================================
+    // DETEKSI PERUBAHAN FULLSCREEN
+    // =====================================
+
+    useEffect(() => {
+        const handleFullscreenChange = () => {
+            const fullscreenAktif =
+                document.fullscreenElement === mapWrapperRef.current;
+
+            setIsFullscreen(fullscreenAktif);
+
+            // Meminta browser menyesuaikan ukuran peta
+            requestAnimationFrame(() => {
+                window.dispatchEvent(new Event("resize"));
+            });
+        };
+
+        document.addEventListener(
+            "fullscreenchange",
+            handleFullscreenChange
+        );
+
+        return () => {
+            document.removeEventListener(
+                "fullscreenchange",
+                handleFullscreenChange
+            );
+        };
+    }, []);
 
     // =====================================
     // FILTER KATEGORI
@@ -48,10 +103,7 @@ function Peta() {
             return;
         }
 
-        // Simpan kata pencarian
         setPencarianDikirim(keyword);
-
-        // Memicu pencarian ulang setiap Enter ditekan
         setSearchTrigger((sebelumnya) => sebelumnya + 1);
     };
 
@@ -94,10 +146,7 @@ function Peta() {
 
                 </div>
 
-                {/* =================================
-                    PENCARIAN TEMPAT
-                ================================= */}
-
+                {/* PENCARIAN TEMPAT */}
                 <form
                     className="search-box"
                     onSubmit={handleSearch}
@@ -148,10 +197,7 @@ function Peta() {
 
                 </form>
 
-                {/* =================================
-                    FILTER KATEGORI
-                ================================= */}
-
+                {/* FILTER KATEGORI */}
                 <div className="filter-list">
 
                     <button
@@ -231,11 +277,40 @@ function Peta() {
 
                 </div>
 
-                {/* =================================
-                    PETA INTERAKTIF
-                ================================= */}
+                {/* PETA INTERAKTIF */}
+                <div
+                    className="interactive-map"
+                    ref={mapWrapperRef}
+                >
 
-                <div className="interactive-map">
+                    {/* TOMBOL FULLSCREEN */}
+                    <button
+                        type="button"
+                        className="map-fullscreen-btn"
+                        onClick={toggleFullscreen}
+                        title={
+                            isFullscreen
+                                ? "Keluar dari fullscreen"
+                                : "Perbesar peta"
+                        }
+                        aria-label={
+                            isFullscreen
+                                ? "Keluar dari fullscreen"
+                                : "Perbesar peta"
+                        }
+                    >
+                        {isFullscreen ? (
+                            <>
+                                <Minimize2 size={18} />
+                                <span>Keluar</span>
+                            </>
+                        ) : (
+                            <>
+                                <Maximize2 size={18} />
+                                <span>Fullscreen</span>
+                            </>
+                        )}
+                    </button>
 
                     <Map
                         searchTerm={pencarian}

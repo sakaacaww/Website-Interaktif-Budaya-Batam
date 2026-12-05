@@ -4406,3 +4406,282 @@ h6 {
         height: 140px;
     }
 }
+
+
+/* =====================================
+   WRAPPER PETA INTERAKTIF
+===================================== */
+
+.interactive-map {
+    position: relative;
+    width: 100%;
+    height: 560px;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+/* =====================================
+   MODE FULLSCREEN
+===================================== */
+
+.interactive-map:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    border-radius: 0;
+    background: #ffffff;
+}
+
+/* Peta mengikuti ukuran layar */
+.interactive-map .leaflet-container {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* =====================================
+   TOMBOL FULLSCREEN
+===================================== */
+
+.map-fullscreen-btn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 10px 14px;
+
+    background: #ffffff;
+    color: #2563eb;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+
+    transition: 0.2s ease;
+}
+
+.map-fullscreen-btn:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+}
+
+/* Tampilan tombol di layar kecil */
+@media (max-width: 768px) {
+    .interactive-map {
+        height: 450px;
+    }
+
+    .map-fullscreen-btn {
+        top: 12px;
+        right: 12px;
+        padding: 9px 11px;
+        font-size: 12px;
+    }
+}
+
+
+/* =====================================
+   FILTER KATEGORI AKTIF
+===================================== */
+
+.filter-list button {
+    background-color: #ffffff;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+    transition: all 0.25s ease;
+}
+
+/* KATEGORI YANG SEDANG DIPILIH */
+.filter-list button.active {
+    background-color: #0284c7 !important;
+    color: #ffffff !important;
+    border-color: #0284c7 !important;
+    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.20);
+}
+
+/* EFEK HOVER */
+.filter-list button:not(.active):hover {
+    background-color: #e0f2fe;
+    color: #0284c7;
+    border-color: #7dd3fc;
+}
+
+
+/* =====================================
+   POPUP BUDAYA - DESAIN RINGKAS
+===================================== */
+
+.budaya-popup .leaflet-popup-content-wrapper {
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.budaya-popup .leaflet-popup-content {
+    width: 220px !important;
+    max-width: 220px;
+    margin: 12px;
+}
+
+.popup-budaya {
+    width: 220px;
+    max-width: 220px;
+    overflow: hidden;
+}
+
+.popup-budaya-image {
+    display: block;
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    border-radius: 9px;
+    margin-bottom: 10px;
+}
+
+.popup-budaya h3 {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #334155;
+    margin: 0 0 6px;
+}
+
+.popup-budaya-category {
+    font-size: 12px;
+    color: #0284c7;
+    font-weight: 600;
+    margin: 0 0 8px;
+}
+
+
+.popup-budaya-description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    font-size: 12px;
+    line-height: 1.5;
+    color: #64748b;
+    margin: 0 0 12px;
+}
+
+
+.popup-budaya button {
+    display: block;
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 20px;
+    background: #0284c7;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.popup-budaya button:hover {
+    background: #0369a1;
+}
+
+
+/* =====================================
+   CONTAINER PETA
+===================================== */
+
+.interactive-map {
+    position: relative;
+    width: 100%;
+    height: 560px;
+    overflow: hidden;
+    background: #ffffff;
+    border-radius: 14px;
+}
+
+/* =====================================
+   FULLSCREEN
+===================================== */
+
+.interactive-map:fullscreen {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+    background: #ffffff;
+}
+
+/* PETA MEMENUHI SELURUH LAYAR */
+
+.interactive-map:fullscreen .leaflet-container {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* =====================================
+   TOMBOL FULLSCREEN
+===================================== */
+
+.map-fullscreen-btn {
+    position: absolute !important;
+    top: 12px !important;
+    right: 12px !important;
+    z-index: 3000 !important;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    padding: 10px 14px;
+
+    background: #ffffff;
+    color: #2563eb;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+}
+
+.map-fullscreen-btn:hover {
+    background: #eff6ff;
+}
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 600px) {
+    .map-fullscreen-btn {
+        padding: 9px 11px;
+        font-size: 11px;
+    }
+}
+
+.marker-kategori {
+    background: transparent !important;
+    border: none !important;
+}
