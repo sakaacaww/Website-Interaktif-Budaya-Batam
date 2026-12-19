@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import "../style.css";
 
@@ -5,6 +6,9 @@ const FORM_AWAL = {
     nama: "",
     deskripsi: "",
 };
+
+// MENCEGAH REDIRECT DAN ALERT BERULANG
+let sedangRedirectLogin = false;
 
 function Icon({ name, className = "" }) {
     const icons = {
@@ -47,6 +51,51 @@ function Icon({ name, className = "" }) {
     );
 }
 
+// ==========================================
+// FUNGSI REQUEST API DENGAN JWT
+// ==========================================
+
+async function apiFetch(url, options = {}) {
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("admin_user");
+
+        if (!sedangRedirectLogin) {
+            sedangRedirectLogin = true;
+            alert("Sesi login berakhir. Silakan login kembali.");
+            window.location.href = "/admin/login";
+        }
+
+        throw new Error("Sesi login berakhir.");
+    }
+
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            Accept: "application/json",
+            ...(options.headers || {}),
+            Authorization: `Bearer ${token}`,
+        },
+    });
+
+    if (response.status === 401) {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("admin_user");
+
+        if (!sedangRedirectLogin) {
+            sedangRedirectLogin = true;
+            alert("Sesi login telah berakhir. Silakan login kembali.");
+            window.location.href = "/admin/login";
+        }
+
+        throw new Error("Sesi login berakhir.");
+    }
+
+    return response;
+}
+
 export default function Kategori() {
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -67,12 +116,7 @@ export default function Kategori() {
         try {
             setLoading(true);
 
-            const response = await fetch("/api/categories", {
-                headers: {
-                    Accept: "application/json",
-                },
-            });
-
+            const response = await apiFetch("/api/categories");
             const hasil = await response.json();
 
             if (!response.ok) {
@@ -88,7 +132,9 @@ export default function Kategori() {
                 }))
             );
         } catch (error) {
-            alert(error.message);
+            if (!sedangRedirectLogin) {
+                alert(error.message);
+            }
         } finally {
             setLoading(false);
         }
@@ -153,19 +199,16 @@ export default function Kategori() {
         const nama = form.nama.trim();
         const deskripsi = form.deskripsi.trim();
 
-        // VALIDASI NAMA KATEGORI
         if (!nama) {
             alert("Nama kategori wajib diisi.");
             return;
         }
 
-        // VALIDASI DESKRIPSI
         if (!deskripsi) {
             alert("Deskripsi kategori wajib diisi.");
             return;
         }
 
-        // MEMERIKSA KATEGORI DUPLIKAT
         const duplikat = data.some(
             (item) =>
                 item.nama.toLowerCase() === nama.toLowerCase() &&
@@ -187,11 +230,10 @@ export default function Kategori() {
         try {
             setMenyimpan(true);
 
-            const response = await fetch(url, {
+            const response = await apiFetch(url, {
                 method: method,
                 headers: {
                     "Content-Type": "application/json",
-                    Accept: "application/json",
                 },
                 body: JSON.stringify({
                     nama_kategori: nama,
@@ -216,7 +258,9 @@ export default function Kategori() {
             await ambilKategori();
             tutupForm();
         } catch (error) {
-            alert(error.message);
+            if (!sedangRedirectLogin) {
+                alert(error.message);
+            }
         } finally {
             setMenyimpan(false);
         }
@@ -238,11 +282,8 @@ export default function Kategori() {
         if (!konfirmasi) return;
 
         try {
-            const response = await fetch(`/api/categories/${id}`, {
+            const response = await apiFetch(`/api/categories/${id}`, {
                 method: "DELETE",
-                headers: {
-                    Accept: "application/json",
-                },
             });
 
             const hasil = await response.json();
@@ -261,7 +302,9 @@ export default function Kategori() {
 
             await ambilKategori();
         } catch (error) {
-            alert(error.message);
+            if (!sedangRedirectLogin) {
+                alert(error.message);
+            }
         }
     }
 
@@ -285,7 +328,6 @@ export default function Kategori() {
     return (
         <div className="bc-admin-page kt-admin-page">
 
-            {/* JUDUL HALAMAN */}
             <h1 className="bc-admin-title">
                 Kelola Data Kategori
             </h1>
@@ -534,7 +576,6 @@ export default function Kategori() {
 
                         <div className="kt-form-fields">
 
-                            {/* NAMA KATEGORI */}
                             <div className="kt-form-row">
 
                                 <label htmlFor="kt-nama">
@@ -559,7 +600,6 @@ export default function Kategori() {
 
                             </div>
 
-                            {/* DESKRIPSI KATEGORI */}
                             <div className="kt-form-row kt-form-description">
 
                                 <label htmlFor="kt-deskripsi">

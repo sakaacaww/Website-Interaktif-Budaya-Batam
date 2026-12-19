@@ -13,7 +13,7 @@ function AdminLogin() {
         setLoading(true);
 
         try {
-            const token = document.querySelector(
+            const csrfToken = document.querySelector(
                 'meta[name="csrf-token"]'
             )?.content;
 
@@ -22,22 +22,51 @@ function AdminLogin() {
                 headers: {
                     "Content-Type": "application/json",
                     "Accept": "application/json",
-                    "X-CSRF-TOKEN": token || "",
+                    "X-CSRF-TOKEN": csrfToken || "",
                 },
                 credentials: "same-origin",
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({
+                    email,
+                    password,
+                }),
             });
 
             const data = await response.json();
 
             if (!response.ok) {
-                setError(data.message || "Login gagal. Periksa akun kamu.");
+                setError(
+                    data.message || "Login gagal. Periksa akun kamu."
+                );
                 return;
             }
 
+            // Simpan JWT
+            localStorage.setItem(
+            "access_token",
+            data.access_token
+            );
+
+            // Simpan waktu kedaluwarsa token
+            const expiresIn = Number(data.expires_in || 3600);
+
+            localStorage.setItem(
+            "token_expires_at",
+              String(Date.now() + expiresIn * 1000)
+            );
+
+            // Simpan informasi admin
+            localStorage.setItem(
+                "admin_user",
+                JSON.stringify(data.user)
+            );
+
+            // Arahkan ke dashboard
             window.location.href = data.redirect;
-        } catch {
-            setError("Tidak dapat terhubung ke server. Coba lagi.");
+
+        } catch (error) {
+            setError(
+                "Tidak dapat terhubung ke server. Coba lagi."
+            );
         } finally {
             setLoading(false);
         }
@@ -55,10 +84,14 @@ function AdminLogin() {
                 </div>
 
                 <div className="admin-login-heading">
-                    <span className="admin-login-label">ADMINISTRATOR</span>
+                    <span className="admin-login-label">
+                        ADMINISTRATOR
+                    </span>
+
                     <h1>Selamat Datang!</h1>
+
                     <p>
-                         Masuk ke panel administrasi Batam Culture.
+                        Masuk ke panel administrasi Batam Culture.
                     </p>
                 </div>
 
@@ -67,6 +100,7 @@ function AdminLogin() {
                         <label htmlFor="admin-email">
                             Email Administrator
                         </label>
+
                         <input
                             id="admin-email"
                             type="email"
@@ -79,7 +113,10 @@ function AdminLogin() {
                     </div>
 
                     <div className="admin-login-field">
-                        <label htmlFor="admin-password">Password</label>
+                        <label htmlFor="admin-password">
+                            Password
+                        </label>
+
                         <input
                             id="admin-password"
                             type="password"

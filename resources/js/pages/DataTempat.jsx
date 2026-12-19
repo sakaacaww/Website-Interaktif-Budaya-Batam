@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import "../style.css";
 
@@ -9,6 +10,61 @@ const FORM_AWAL = {
     foto: null,
     video: "",
 };
+
+// MENCEGAH REDIRECT DAN ALERT BERULANG
+let sedangRedirectLogin = false;
+
+// REDIRECT KE HALAMAN LOGIN
+function redirectLogin(pesan = "") {
+    if (sedangRedirectLogin) return;
+
+    sedangRedirectLogin = true;
+
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("admin_user");
+    localStorage.removeItem("token_expires_at");
+
+    if (pesan) {
+        alert(pesan);
+    }
+
+    window.location.replace("/admin/login");
+}
+
+// HELPER REQUEST API DENGAN JWT
+async function apiFetch(url, options = {}) {
+    const token = localStorage.getItem("access_token");
+    const expiresAt = Number(
+        localStorage.getItem("token_expires_at")
+    );
+
+    if (!token || !expiresAt || Date.now() >= expiresAt) {
+        redirectLogin(
+            "Sesi login telah berakhir. Silakan login kembali."
+        );
+
+        throw new Error("Sesi login berakhir.");
+    }
+
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            Accept: "application/json",
+            ...(options.headers || {}),
+            Authorization: `Bearer ${token}`,
+        },
+    });
+
+    if (response.status === 401) {
+        redirectLogin(
+            "Sesi login telah berakhir. Silakan login kembali."
+        );
+
+        throw new Error("Sesi login berakhir.");
+    }
+
+    return response;
+}
 
 export default function DataTempat() {
     const [data, setData] = useState([]);
@@ -22,7 +78,64 @@ export default function DataTempat() {
     const [menyimpan, setMenyimpan] = useState(false);
     const [error, setError] = useState("");
 
+    // ==========================================
+    // CEK TOKEN OTOMATIS
+    // ==========================================
+
+    useEffect(() => {
+        const token = localStorage.getItem("access_token");
+        const expiresAt = Number(
+            localStorage.getItem("token_expires_at")
+        );
+
+        if (!token || !expiresAt) {
+            redirectLogin(
+                "Sesi login tidak tersedia. Silakan login kembali."
+            );
+            return;
+        }
+
+        const cekToken = () => {
+            if (Date.now() >= expiresAt) {
+                redirectLogin(
+                    "Sesi login telah berakhir. Silakan login kembali."
+                );
+            }
+        };
+
+        cekToken();
+
+        const timer = setTimeout(() => {
+            redirectLogin(
+                "Sesi login telah berakhir. Silakan login kembali."
+            );
+        }, Math.max(0, expiresAt - Date.now()));
+
+        const handleVisibility = () => {
+            if (!document.hidden) {
+                cekToken();
+            }
+        };
+
+        document.addEventListener(
+            "visibilitychange",
+            handleVisibility
+        );
+
+        return () => {
+            clearTimeout(timer);
+
+            document.removeEventListener(
+                "visibilitychange",
+                handleVisibility
+            );
+        };
+    }, []);
+
+    // ==========================================
     // NORMALISASI DATA DARI LARAVEL
+    // ==========================================
+
     function normalisasiData(item) {
         return {
             ...item,
@@ -34,18 +147,16 @@ export default function DataTempat() {
         };
     }
 
+    // ==========================================
     // MENGAMBIL DATA BUDAYA
+    // ==========================================
+
     async function ambilData() {
         try {
             setLoading(true);
             setError("");
 
-            const response = await fetch("/api/budayas", {
-                headers: {
-                    Accept: "application/json",
-                },
-            });
-
+            const response = await apiFetch("/api/budayas");
             const hasil = await response.json();
 
             if (!response.ok) {
@@ -56,23 +167,23 @@ export default function DataTempat() {
 
             setData((hasil.data || []).map(normalisasiData));
         } catch (err) {
-            setError(err.message);
+            if (!sedangRedirectLogin) {
+                setError(err.message);
+            }
         } finally {
             setLoading(false);
         }
     }
 
+    // ==========================================
     // MENGAMBIL DATA KATEGORI
+    // ==========================================
+
     async function ambilKategori() {
         try {
             setLoadingKategori(true);
 
-            const response = await fetch("/api/categories", {
-                headers: {
-                    Accept: "application/json",
-                },
-            });
-
+            const response = await apiFetch("/api/categories");
             const hasil = await response.json();
 
             if (!response.ok) {
@@ -83,7 +194,9 @@ export default function DataTempat() {
 
             setCategories(hasil.data || []);
         } catch (err) {
-            alert(err.message);
+            if (!sedangRedirectLogin) {
+                alert(err.message);
+            }
         } finally {
             setLoadingKategori(false);
         }
@@ -94,21 +207,30 @@ export default function DataTempat() {
         ambilKategori();
     }, []);
 
+    // ==========================================
     // PENCARIAN DATA
+    // ==========================================
+
     const dataFilter = data.filter((item) =>
         `${item.nama} ${item.kategori} ${item.latitude} ${item.longitude}`
             .toLowerCase()
             .includes(cari.toLowerCase())
     );
 
+    // ==========================================
     // BUKA FORM TAMBAH
+    // ==========================================
+
     function bukaTambah() {
         setEditId(null);
         setForm({ ...FORM_AWAL });
         setModal(true);
     }
 
+    // ==========================================
     // BUKA FORM EDIT
+    // ==========================================
+
     function bukaEdit(item) {
         setEditId(item.id);
 
@@ -124,18 +246,23 @@ export default function DataTempat() {
         setModal(true);
     }
 
+    // ==========================================
     // TUTUP FORM
+    // ==========================================
+
     function tutupForm() {
         setModal(false);
         setEditId(null);
         setForm({ ...FORM_AWAL });
     }
 
+    // ==========================================
     // SIMPAN DATA KE DATABASE
+    // ==========================================
+
     async function simpanData(e) {
         e.preventDefault();
 
-        // VALIDASI SEMUA KOLOM WAJIB
         if (
             !form.nama.trim() ||
             !form.category_id ||
@@ -148,7 +275,6 @@ export default function DataTempat() {
             return;
         }
 
-        // MEMISAHKAN KOORDINAT
         const bagianKoordinat = form.koordinat
             .split(",")
             .map((nilai) => nilai.trim());
@@ -198,7 +324,6 @@ export default function DataTempat() {
             return;
         }
 
-        // MENYIAPKAN DATA
         const dataForm = new FormData();
 
         dataForm.append("nama_tempat", form.nama.trim());
@@ -217,7 +342,6 @@ export default function DataTempat() {
             ? `/api/budayas/${editId}`
             : "/api/budayas";
 
-        // METHOD SPOOFING UNTUK UPDATE
         if (sedangEdit) {
             dataForm.append("_method", "PUT");
         }
@@ -225,11 +349,8 @@ export default function DataTempat() {
         try {
             setMenyimpan(true);
 
-            const response = await fetch(url, {
+            const response = await apiFetch(url, {
                 method: "POST",
-                headers: {
-                    Accept: "application/json",
-                },
                 body: dataForm,
             });
 
@@ -248,24 +369,26 @@ export default function DataTempat() {
             await ambilData();
             tutupForm();
         } catch (err) {
-            alert(err.message);
+            if (!sedangRedirectLogin) {
+                alert(err.message);
+            }
         } finally {
             setMenyimpan(false);
         }
     }
 
+    // ==========================================
     // HAPUS DATA
+    // ==========================================
+
     async function hapusData(id) {
         if (!window.confirm("Yakin ingin menghapus data tempat ini?")) {
             return;
         }
 
         try {
-            const response = await fetch(`/api/budayas/${id}`, {
+            const response = await apiFetch(`/api/budayas/${id}`, {
                 method: "DELETE",
-                headers: {
-                    Accept: "application/json",
-                },
             });
 
             const hasil = await response.json();
@@ -280,11 +403,16 @@ export default function DataTempat() {
 
             alert(hasil.message || "Data berhasil dihapus.");
         } catch (err) {
-            alert(err.message);
+            if (!sedangRedirectLogin) {
+                alert(err.message);
+            }
         }
     }
 
+    // ==========================================
     // HAPUS DATA DARI FORM
+    // ==========================================
+
     async function hapusDariForm() {
         if (editId === null) {
             setForm({ ...FORM_AWAL });
@@ -296,11 +424,8 @@ export default function DataTempat() {
         }
 
         try {
-            const response = await fetch(`/api/budayas/${editId}`, {
+            const response = await apiFetch(`/api/budayas/${editId}`, {
                 method: "DELETE",
-                headers: {
-                    Accept: "application/json",
-                },
             });
 
             const hasil = await response.json();
@@ -316,16 +441,22 @@ export default function DataTempat() {
             alert(hasil.message || "Data berhasil dihapus.");
             tutupForm();
         } catch (err) {
-            alert(err.message);
+            if (!sedangRedirectLogin) {
+                alert(err.message);
+            }
         }
     }
 
+    // ==========================================
     // TAMPILAN HALAMAN
+    // ==========================================
+
     return (
         <div className="dt-page">
             <h1 className="dt-page-title">Kelola Data Tempat</h1>
 
             <div className="dt-layout">
+
                 {/* SIDEBAR */}
                 <aside className="dt-sidebar">
                     <div className="dt-brand">
@@ -521,6 +652,7 @@ export default function DataTempat() {
                             <h2>Tambah/edit data tempat budaya</h2>
 
                             <div className="dt-form-fields">
+
                                 {/* NAMA TEMPAT */}
                                 <div className="dt-form-row">
                                     <label htmlFor="dt-nama">
