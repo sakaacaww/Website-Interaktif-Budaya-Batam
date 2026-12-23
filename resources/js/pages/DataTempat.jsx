@@ -831,7 +831,7 @@ export default function DataTempat() {
                                     onClick={hapusDariForm}
                                     disabled={menyimpan}
                                 >
-                                    {editId === null ? "Bersihkan" : "Hapus"}
+                                    {editId === null ? "Batal" : "Hapus"}
                                 </button>
                             </div>
 
